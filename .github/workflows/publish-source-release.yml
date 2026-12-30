@@ -1,0 +1,37 @@
+name: Publish unsigned source prerelease
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.repository == 'mariod2507-wq/marketweft-laptop-efficiency-client' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Tag validated source and publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: mariod2507-wq/marketweft-laptop-efficiency-client
+          RELEASE_TAG: v0.1.0-rc.1
+          TARGET_SHA: 3f3ca80b5ec4833421e799a4f6404b874fe10cba
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --method POST "repos/$GH_REPO/git/refs" \
+            -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$TARGET_SHA"
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --jq '.object.sha')" = "$TARGET_SHA"
+          gh release create "$RELEASE_TAG" --repo "$GH_REPO" \
+            --verify-tag --prerelease --latest=false \
+            --title "Marketweft Laptop Efficiency Client v0.1.0 RC1 - unsigned source" \
+            --notes-file - <<'NOTES'
+          Initial standalone MIT-licensed source release candidate. Local-only memory, CPU, paging and battery measurements; reversible, opt-in recommended browser sleeping-tab controls. No external network calls or proprietary dependencies.
+
+          Windows PowerShell syntax validation passed on GitHub Actions. Native runtime, policy effectiveness and energy savings have not yet been tested. This source release is unsigned and not production-ready. Do not change execution or certificate trust settings to run it.
+
+          See README.md for privacy, safe use, restoration and the draft code-signing policy. SignPath support has not yet been approved.
+          NOTES
