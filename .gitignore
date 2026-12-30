@@ -1,0 +1,14 @@
+# Do not add local settings, results, secrets or private deployment files.
+*.env
+*.key
+*.pfx
+*.p12
+*.pem
+*.token
+*.secret
+*.csv
+summary.json
+summary.txt
+edge-trial-state.json
+candidate/
+dist/
