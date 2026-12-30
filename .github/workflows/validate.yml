@@ -1,0 +1,37 @@
+name: Validate Windows client
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse source using Windows PowerShell
+        shell: powershell
+        run: |
+          $tokens = $null
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $pwd 'Marketweft-Laptop.ps1'), [ref]$tokens, [ref]$errors)
+          if ($errors.Count -ne 0) { $errors | Format-List; exit 1 }
+          Write-Host 'Native PowerShell syntax parsed successfully'
+      - name: Assemble reviewed unsigned release files
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory candidate | Out-Null
+          $names = @('Marketweft-Laptop.ps1','Start Local Trial.cmd','Monitor Only.cmd',
+              'Keep Settings.cmd','Restore Marketweft.cmd','README.md')
+          if (Test-Path LICENSE) { $names += 'LICENSE' }
+          foreach ($name in $names) { Copy-Item -LiteralPath $name -Destination candidate }
+          Get-FileHash candidate\Marketweft-Laptop.ps1 -Algorithm SHA256
+      - name: Retain unsigned candidate artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-client
+          path: candidate/
+          if-no-files-found: error
